@@ -15,6 +15,18 @@ The code uses BCM GPIO numbering:
 | Rear left | 3 | GPIO 26 | GPIO 21 | GPIO 19 |
 | Front left | 4 | GPIO 20 | GPIO 16 | GPIO 13 |
 
+### MPU-6050
+
+| MPU-6050 pin | Raspberry Pi connection | Physical pin |
+| --- | --- | ---: |
+| VCC | 3.3 V | 1 |
+| GND | Ground | 6 |
+| SDA | GPIO 2 (SDA) | 3 |
+| SCL | GPIO 3 (SCL) | 5 |
+
+Leave AD0 low for the default I2C address `0x68`. Other Pi ground pins may be
+used instead of physical pin 6.
+
 All Raspberry Pi and motor-controller grounds must be connected together.
 Power the motors from an appropriate external supply, not from the Pi GPIO
 pins. Remove each L298N enable jumper when its enable input is connected to a
