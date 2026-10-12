@@ -25,6 +25,20 @@ def _control_value(value: float, name: str) -> float:
     return max(-1.0, min(1.0, value))
 
 
+def field_to_robot(
+    strafe: float,
+    forward: float,
+    heading_degrees: float,
+) -> tuple[float, float]:
+    """Rotate a field-relative movement vector into robot coordinates."""
+    heading = math.radians(float(heading_degrees))
+    x = _control_value(strafe, "strafe")
+    y = _control_value(forward, "forward")
+    robot_strafe = x * math.cos(heading) + y * math.sin(heading)
+    robot_forward = -x * math.sin(heading) + y * math.cos(heading)
+    return robot_strafe, robot_forward
+
+
 def mix_mecanum(
     strafe: float,
     forward: float,

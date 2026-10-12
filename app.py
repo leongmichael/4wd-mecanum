@@ -11,7 +11,7 @@ from typing import Any
 
 from flask import Flask, jsonify, render_template, request
 
-from motor_control import MecanumDrive
+from motor_control import MecanumDrive, field_to_robot
 
 
 COMMAND_TIMEOUT = 0.4
@@ -77,8 +77,16 @@ def _number(
     return value
 
 
+def _boolean(payload: dict[str, Any], key: str, default: bool = False) -> bool:
+    value = payload.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be true or false")
+    return value
+
+
 def create_app(
     drive: Any | None = None,
+    heading_tracker: Any | None = None,
     *,
     start_watchdog: bool = True,
 ) -> Flask:
@@ -87,6 +95,7 @@ def create_app(
     watchdog = DriveWatchdog(robot) if start_watchdog else None
     app.extensions["robot_drive"] = robot
     app.extensions["drive_watchdog"] = watchdog
+    app.extensions["heading_tracker"] = heading_tracker
 
     @app.get("/")
     def index() -> str:
@@ -103,6 +112,13 @@ def create_app(
             forward = _number(payload, "forward", -1, 1)
             rotation = _number(payload, "rotation", -1, 1)
             max_speed = _number(payload, "maxSpeed", 0, 1)
+            field_centric = _boolean(payload, "fieldCentric")
+            heading = 0.0
+            if field_centric:
+                if heading_tracker is None:
+                    return jsonify(error="MPU-6050 heading is unavailable"), 503
+                heading = heading_tracker.heading
+                strafe, forward = field_to_robot(strafe, forward, heading)
             wheels = robot.drive(strafe, forward, rotation, max_speed)
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
@@ -111,7 +127,7 @@ def create_app(
 
         if watchdog is not None:
             watchdog.arm()
-        return jsonify(ok=True, wheels=wheels)
+        return jsonify(ok=True, wheels=wheels, heading=heading)
 
     @app.post("/api/stop")
     def stop_robot():
@@ -122,14 +138,45 @@ def create_app(
 
     @app.get("/api/status")
     def status():
-        return jsonify(ok=True)
+        return jsonify(
+            ok=True,
+            imuAvailable=heading_tracker is not None,
+            heading=heading_tracker.heading if heading_tracker is not None else None,
+        )
+
+    @app.post("/api/heading/reset")
+    def reset_heading():
+        if heading_tracker is None:
+            return jsonify(error="MPU-6050 heading is unavailable"), 503
+        if watchdog is not None:
+            watchdog.disarm()
+        robot.stop()
+        heading_tracker.reset()
+        return jsonify(ok=True, heading=0.0)
 
     return app
 
 
 def main() -> None:
     robot = MecanumDrive()
-    app = create_app(robot)
+    heading_tracker = None
+    try:
+        from imu import MPU6050Heading
+
+        heading_tracker = MPU6050Heading()
+        print("Keep the robot still: calibrating the MPU-6050...")
+        heading_tracker.calibrate()
+        heading_tracker.start()
+        print(
+            f"MPU-6050 ready at 0x{heading_tracker.address:02X}; heading reset to 0°."
+        )
+    except (ImportError, OSError) as exc:
+        print(f"WARNING: field-centric control unavailable: {exc}")
+        if heading_tracker is not None:
+            heading_tracker.close()
+            heading_tracker = None
+
+    app = create_app(robot, heading_tracker)
     watchdog = app.extensions["drive_watchdog"]
 
     try:
@@ -143,6 +190,8 @@ def main() -> None:
     finally:
         if watchdog is not None:
             watchdog.close()
+        if heading_tracker is not None:
+            heading_tracker.close()
         robot.close()
 
 

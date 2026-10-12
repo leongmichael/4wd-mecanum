@@ -33,7 +33,7 @@
       margin: 0 auto;
       padding: 20px;
       display: grid;
-      grid-template-rows: auto auto 1fr auto;
+      grid-template-rows: auto auto auto 1fr auto;
       gap: 18px;
     }
 
@@ -65,6 +65,44 @@
       padding: 14px 16px;
       border-radius: 14px;
       background: var(--panel);
+    }
+
+    .imu-panel {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .imu-panel label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    #heading {
+      margin-left: auto;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #reset-heading {
+      border: 1px solid #465167;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: #252c39;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #reset-heading:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
     }
 
     input[type="range"] {
@@ -161,6 +199,15 @@
       <strong id="speed-value">50%</strong>
     </section>
 
+    <section class="imu-panel">
+      <label>
+        <input id="field-centric" type="checkbox" disabled>
+        Field-centric
+      </label>
+      <span id="heading">IMU unavailable</span>
+      <button id="reset-heading" type="button" disabled>Reset heading</button>
+    </section>
+
     <section class="controls">
       <div class="stick-group">
         <div class="stick-label">Move / Strafe</div>
@@ -188,11 +235,15 @@
       forward: 0,
       rotation: 0,
       maxSpeed: 0.5,
+      fieldCentric: false,
     };
 
     const statusElement = document.querySelector("#status");
     const moveReadout = document.querySelector("#move-readout");
     const turnReadout = document.querySelector("#turn-readout");
+    const fieldToggle = document.querySelector("#field-centric");
+    const headingElement = document.querySelector("#heading");
+    const resetHeadingButton = document.querySelector("#reset-heading");
     let requestInFlight = false;
 
     function setStatus(text, className = "") {
@@ -315,6 +366,22 @@
       sendDrive();
     });
 
+    fieldToggle.addEventListener("change", () => {
+      state.fieldCentric = fieldToggle.checked;
+      sendDrive();
+    });
+
+    resetHeadingButton.addEventListener("click", async () => {
+      emergencyStop();
+      try {
+        const response = await fetch("/api/heading/reset", { method: "POST" });
+        if (!response.ok) throw new Error();
+        headingElement.textContent = "Heading 0.0°";
+      } catch (error) {
+        setStatus("IMU error", "offline");
+      }
+    });
+
     document.querySelector("#stop").addEventListener("click", emergencyStop);
 
     setInterval(sendDrive, 75);
@@ -323,12 +390,28 @@
       if (document.hidden) emergencyStop();
     });
 
-    fetch("/api/status", { cache: "no-store" })
-      .then((response) => {
+    async function updateStatus() {
+      try {
+        const response = await fetch("/api/status", { cache: "no-store" });
         if (!response.ok) throw new Error();
+        const data = await response.json();
         setStatus("Connected", "online");
-      })
-      .catch(() => setStatus("Disconnected", "offline"));
+        fieldToggle.disabled = !data.imuAvailable;
+        resetHeadingButton.disabled = !data.imuAvailable;
+        if (data.imuAvailable) {
+          headingElement.textContent = `Heading ${data.heading.toFixed(1)}°`;
+        } else {
+          state.fieldCentric = false;
+          fieldToggle.checked = false;
+          headingElement.textContent = "IMU unavailable";
+        }
+      } catch (error) {
+        setStatus("Disconnected", "offline");
+      }
+    }
+
+    updateStatus();
+    setInterval(updateStatus, 500);
   </script>
 </body>
 </html>

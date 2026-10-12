@@ -26,7 +26,7 @@ On Raspberry Pi OS:
 
 ```bash
 sudo apt update
-sudo apt install python3-flask python3-gpiozero
+sudo apt install python3-flask python3-gpiozero python3-smbus i2c-tools
 cd ~/4wd-mecanum
 python3 app.py
 ```
@@ -65,3 +65,20 @@ L298N input wires).
 
 The server stops the motors when the controls are released. It also has a
 400 ms watchdog that stops the robot if control messages are lost.
+
+## Field-centric control
+
+Connect the MPU-6050 to 3.3 V, ground, SDA on GPIO 2, and SCL on GPIO 3. Enable
+I2C in `raspi-config`. When the server starts, keep the robot completely still
+for about two seconds while it calibrates the gyro.
+
+Use the **Field-centric** checkbox in the controller to keep joystick
+directions fixed relative to the room. Point the robot in the direction you
+want to call forward, then press **Reset heading**.
+
+The MPU-6050 has no magnetometer, so its heading gradually drifts. Press
+**Reset heading** periodically. You can verify the raw sensor readings with:
+
+```bash
+python3 tests/mpu6050_test.py
+```
