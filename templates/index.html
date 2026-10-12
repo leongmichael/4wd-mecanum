@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Mecanum Drive</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --accent: #56d7ff;
+      --danger: #ff5c6c;
+      --panel: #171b24;
+      --muted: #9ca7b8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #0d1016;
+      color: #f5f7fb;
+      overscroll-behavior: none;
+      user-select: none;
+    }
+
+    main {
+      width: min(920px, 100%);
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 4vw, 2rem);
+    }
+
+    #status {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    #status.online { color: #66e79a; }
+    #status.offline { color: var(--danger); }
+
+    .speed-panel {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: clamp(22px, 7vw, 70px);
+    }
+
+    .stick-group {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+
+    .stick-label {
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .joystick {
+      position: relative;
+      width: min(34vw, 260px);
+      aspect-ratio: 1;
+      border: 2px solid #3b4558;
+      border-radius: 50%;
+      background:
+        linear-gradient(#2a3241 0 0) center / 1px 76% no-repeat,
+        linear-gradient(90deg, #2a3241 0 0) center / 76% 1px no-repeat,
+        #141923;
+      box-shadow: inset 0 0 35px rgb(0 0 0 / 35%);
+      touch-action: none;
+    }
+
+    .knob {
+      position: absolute;
+      width: 32%;
+      aspect-ratio: 1;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 5px 18px rgb(0 0 0 / 45%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .readout {
+      min-height: 1.4em;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #stop {
+      min-height: 56px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--danger);
+      color: white;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #stop:active { transform: scale(0.99); }
+
+    @media (orientation: portrait) and (max-width: 620px) {
+      main { padding: 16px; }
+      .controls { gap: 16px; }
+      .joystick { width: min(41vw, 220px); }
+      .readout { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Mecanum Drive</h1>
+      <span id="status">Connecting…</span>
+    </header>
+
+    <section class="speed-panel">
+      <label for="speed">Max speed</label>
+      <input id="speed" type="range" min="10" max="100" value="50" step="5">
+      <strong id="speed-value">50%</strong>
+    </section>
+
+    <section class="controls">
+      <div class="stick-group">
+        <div class="stick-label">Move / Strafe</div>
+        <div class="joystick" id="move-stick" aria-label="Movement joystick">
+          <div class="knob"></div>
+        </div>
+        <div class="readout" id="move-readout">X 0.00 · Y 0.00</div>
+      </div>
+
+      <div class="stick-group">
+        <div class="stick-label">Rotate</div>
+        <div class="joystick" id="turn-stick" aria-label="Rotation joystick">
+          <div class="knob"></div>
+        </div>
+        <div class="readout" id="turn-readout">Turn 0.00</div>
+      </div>
+    </section>
+
+    <button id="stop" type="button">STOP</button>
+  </main>
+
+  <script>
+    const state = {
+      strafe: 0,
+      forward: 0,
+      rotation: 0,
+      maxSpeed: 0.5,
+    };
+
+    const statusElement = document.querySelector("#status");
+    const moveReadout = document.querySelector("#move-readout");
+    const turnReadout = document.querySelector("#turn-readout");
+    let requestInFlight = false;
+
+    function setStatus(text, className = "") {
+      statusElement.textContent = text;
+      statusElement.className = className;
+    }
+
+    function hasMotion() {
+      return Math.abs(state.strafe) > 0.001
+        || Math.abs(state.forward) > 0.001
+        || Math.abs(state.rotation) > 0.001;
+    }
+
+    async function sendDrive() {
+      if (requestInFlight || !hasMotion()) return;
+      requestInFlight = true;
+      try {
+        const response = await fetch("/api/drive", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state),
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        setStatus("Connected", "online");
+      } catch (error) {
+        setStatus("Disconnected", "offline");
+      } finally {
+        requestInFlight = false;
+      }
+    }
+
+    function stopRobot() {
+      fetch("/api/stop", {
+        method: "POST",
+        keepalive: true,
+        cache: "no-store",
+      }).catch(() => setStatus("Disconnected", "offline"));
+    }
+
+    function emergencyStop() {
+      state.strafe = 0;
+      state.forward = 0;
+      state.rotation = 0;
+      document.querySelectorAll(".knob").forEach((knob) => {
+        knob.style.transform = "translate(-50%, -50%)";
+      });
+      moveReadout.textContent = "X 0.00 · Y 0.00";
+      turnReadout.textContent = "Turn 0.00";
+      stopRobot();
+    }
+
+    function applyDeadzone(value, deadzone = 0.06) {
+      return Math.abs(value) < deadzone ? 0 : value;
+    }
+
+    function makeJoystick(element, horizontalOnly, onChange) {
+      const knob = element.querySelector(".knob");
+      let pointerId = null;
+
+      function update(event) {
+        const bounds = element.getBoundingClientRect();
+        const radius = bounds.width / 2;
+        let x = (event.clientX - (bounds.left + radius)) / radius;
+        let y = horizontalOnly
+          ? 0
+          : (event.clientY - (bounds.top + radius)) / radius;
+        const magnitude = Math.hypot(x, y);
+        if (magnitude > 1) {
+          x /= magnitude;
+          y /= magnitude;
+        }
+
+        x = applyDeadzone(x);
+        y = applyDeadzone(y);
+        knob.style.transform =
+          `translate(calc(-50% + ${x * radius * 0.68}px), `
+          + `calc(-50% + ${y * radius * 0.68}px))`;
+        onChange(x, -y);
+      }
+
+      function release(event) {
+        if (pointerId !== event.pointerId) return;
+        pointerId = null;
+        knob.style.transform = "translate(-50%, -50%)";
+        onChange(0, 0);
+        if (!hasMotion()) stopRobot();
+      }
+
+      element.addEventListener("pointerdown", (event) => {
+        pointerId = event.pointerId;
+        element.setPointerCapture(pointerId);
+        update(event);
+      });
+      element.addEventListener("pointermove", (event) => {
+        if (pointerId === event.pointerId) update(event);
+      });
+      element.addEventListener("pointerup", release);
+      element.addEventListener("pointercancel", release);
+    }
+
+    makeJoystick(document.querySelector("#move-stick"), false, (x, y) => {
+      state.strafe = x;
+      state.forward = y;
+      moveReadout.textContent = `X ${x.toFixed(2)} · Y ${y.toFixed(2)}`;
+      sendDrive();
+    });
+
+    makeJoystick(document.querySelector("#turn-stick"), true, (x) => {
+      state.rotation = x;
+      turnReadout.textContent = `Turn ${x.toFixed(2)}`;
+      sendDrive();
+    });
+
+    const speedInput = document.querySelector("#speed");
+    const speedValue = document.querySelector("#speed-value");
+    speedInput.addEventListener("input", () => {
+      state.maxSpeed = Number(speedInput.value) / 100;
+      speedValue.textContent = `${speedInput.value}%`;
+      sendDrive();
+    });
+
+    document.querySelector("#stop").addEventListener("click", emergencyStop);
+
+    setInterval(sendDrive, 75);
+    window.addEventListener("pagehide", emergencyStop);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) emergencyStop();
+    });
+
+    fetch("/api/status", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        setStatus("Connected", "online");
+      })
+      .catch(() => setStatus("Disconnected", "offline"));
+  </script>
+</body>
+</html>
