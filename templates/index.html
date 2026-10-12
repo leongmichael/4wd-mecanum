@@ -195,13 +195,13 @@
 
     <section class="speed-panel">
       <label for="speed">Max speed</label>
-      <input id="speed" type="range" min="10" max="100" value="50" step="5">
-      <strong id="speed-value">50%</strong>
+      <input id="speed" type="range" min="10" max="100" value="100" step="5">
+      <strong id="speed-value">100%</strong>
     </section>
 
     <section class="imu-panel">
       <label>
-        <input id="field-centric" type="checkbox" disabled>
+        <input id="field-centric" type="checkbox" checked disabled>
         Field-centric
       </label>
       <span id="heading">IMU unavailable</span>
@@ -234,8 +234,8 @@
       strafe: 0,
       forward: 0,
       rotation: 0,
-      maxSpeed: 0.5,
-      fieldCentric: false,
+      maxSpeed: 1,
+      fieldCentric: true,
     };
 
     const statusElement = document.querySelector("#status");

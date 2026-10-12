@@ -4,6 +4,8 @@ This project hosts a touch-friendly controller on the Raspberry Pi. The left
 joystick drives forward/backward and strafes left/right. The right joystick
 rotates the robot.
 
+![Mecanum web controller](controller.png)
+
 ## Wiring
 
 The code uses BCM GPIO numbering:
@@ -62,21 +64,6 @@ Connect a phone or computer to the same network and open
 `http://PI_ADDRESS:5000`, replacing `PI_ADDRESS` with the address shown above.
 The server intentionally listens on the local network and does not provide
 authentication, so only run it on a trusted network.
-
-## First test
-
-1. Raise the wheels off the ground.
-2. Start with the web speed limit at 10%.
-3. Push the movement stick straight up. All wheels should drive the robot's
-   forward direction.
-4. Test strafe and rotation briefly before putting the robot on the floor.
-
-If one wheel runs backward during the forward test, swap that wheel's forward
-and backward pin values in `MOTOR_PINS` in `motor_control.py` (or swap its two
-L298N input wires).
-
-The server stops the motors when the controls are released. It also has a
-400 ms watchdog that stops the robot if control messages are lost.
 
 ## Field-centric control
 
