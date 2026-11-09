@@ -34,50 +34,101 @@ Power the motors from an appropriate external supply, not from the Pi GPIO
 pins. Remove each L298N enable jumper when its enable input is connected to a
 Pi PWM pin.
 
-## Install and run
+## Architecture
 
-On Raspberry Pi OS:
+The Flask web server remains Python, but it no longer accesses GPIO or I2C.
+`robot_client.py` sends commands over a local Unix socket to the C++ controller.
+The C++ process exclusively owns all motors, mecanum/field-centric math, the
+MPU-6050, and the authoritative 400 ms safety watchdog.
+
+## Build and test without a Pi
+
+The mock backend builds on macOS or Linux without GPIO libraries:
 
 ```bash
-sudo apt update
-sudo apt install python3-flask python3-gpiozero python3-smbus i2c-tools
-cd ~/4wd-mecanum
+cmake -S . -B build -DROBOT_ENABLE_LGPIO=OFF
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+python3 -m unittest discover -s tests -v
+```
+
+To preview the complete stack with simulated hardware, use two terminals:
+
+```bash
+./build/robot_controller --mock
+```
+
+```bash
 python3 app.py
 ```
 
-Alternatively, install the Python packages in a virtual environment:
+## Raspberry Pi build
+
+Enable I2C in `raspi-config`, then install a compiler, CMake, Flask, and lgpio.
+Package names can differ on custom Raspberry Pi distributions:
 
 ```bash
-python3 -m venv --system-site-packages .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+sudo apt update
+sudo apt install build-essential cmake liblgpio-dev python3-flask i2c-tools
+sudo usermod -aG gpio,i2c "$USER"
+cmake -S . -B build -DROBOT_ENABLE_LGPIO=ON
+cmake --build build --parallel
 ```
 
-Find the Pi's address:
+If `liblgpio-dev` is unavailable, install the C lgpio development library from
+your distribution or build lgpio from source, then rerun CMake. Log out and
+back in after changing group membership.
+
+Keep the robot stationary while starting the daemon because it takes about two
+seconds to calibrate the gyro:
 
 ```bash
-hostname -I
+./build/robot_controller
 ```
 
-Connect a phone or computer to the same network and open
-`http://PI_ADDRESS:5000`, replacing `PI_ADDRESS` with the address shown above.
-The server intentionally listens on the local network and does not provide
-authentication, so only run it on a trusted network.
+In another terminal:
+
+```bash
+python3 app.py
+```
+
+Both processes use `/tmp/4wd-mecanum.sock` by default. Override it for both
+with the `ROBOT_SOCKET` environment variable. Find the Pi address with
+`hostname -I`, then open `http://PI_ADDRESS:5000` from a device on the same
+trusted network.
+
+## Start automatically
+
+The example units in `deploy/` use `/home/pi/4wd-mecanum` and the `pi` user.
+Edit those values if your installation differs, then install them:
+
+```bash
+sudo cp deploy/robot-controller.service deploy/robot-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now robot-controller.service robot-web.service
+```
+
+Inspect startup errors with:
+
+```bash
+journalctl -u robot-controller.service -u robot-web.service -f
+```
 
 ## Field-centric control
 
-Connect the MPU-6050 to 3.3 V, ground, SDA on GPIO 2, and SCL on GPIO 3. Enable
-I2C in `raspi-config`. When the server starts, keep the robot completely still
-for about two seconds while it calibrates the gyro.
+The C++ daemon integrates the MPU-6050 Z-axis gyro. Point the robot in the
+direction that should be field-forward, press **Reset heading**, and enable
+**Field-centric**. The MPU-6050 has no magnetometer, so heading gradually
+drifts and should be reset periodically.
 
-Use the **Field-centric** checkbox in the controller to keep joystick
-directions fixed relative to the room. Point the robot in the direction you
-want to call forward, then press **Reset heading**.
-
-The MPU-6050 has no magnetometer, so its heading gradually drifts. Press
-**Reset heading** periodically. You can verify the raw sensor readings with:
+The optional direct Python sensor diagnostic remains available:
 
 ```bash
+sudo apt install python3-smbus
 python3 tests/mpu6050_test.py
 ```
+
+For hardware validation, raise the wheels, use low PWM commands first, verify
+each wheel direction, then test strafe, rotation, watchdog timeout, and field
+centric movement. The daemon stops all motors on command timeout, malformed
+input, client disconnect, signal, or shutdown.
