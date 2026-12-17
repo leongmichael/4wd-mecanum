@@ -1,6 +1,9 @@
-# Raspberry Pi Mecanum Web Controller
+# Raspberry Pi 4WD Mecanum Robot
 
-This project hosts a touch-friendly controller on the Raspberry Pi. The left
+A Raspberry Pi-controlled, four-wheel-drive mecanum robot. Its wheel layout
+lets it drive forward and backward, strafe sideways, and rotate in place.
+
+This project hosts a web-based controller on the Raspberry Pi. The left
 joystick drives forward/backward and strafes left/right. The right joystick
 rotates the robot.
 
@@ -36,10 +39,29 @@ Pi PWM pin.
 
 ## Architecture
 
-The Flask web server remains Python, but it no longer accesses GPIO or I2C.
-`robot_client.py` sends commands over a local Unix socket to the C++ controller.
-The C++ process exclusively owns all motors, mecanum/field-centric math, the
-MPU-6050, and the authoritative 400 ms safety watchdog.
+The Python Flask application serves the web controller and validates drive
+commands. `robot_client.py` communicates with the C++ controller over a local
+Unix socket. The C++ process controls the motors and MPU-6050, calculates
+mecanum and field-centric drive speeds, and enforces a 400 ms safety watchdog.
+
+## Run the robot
+
+From the project directory on the Pi, run:
+
+```bash
+./run-robot.sh
+```
+
+The launcher starts the controller and web server together in one terminal.
+Keep the robot stationary while the gyro calibrates, and press Ctrl+C to stop
+both programs. The launcher will refuse to start if either systemd service is
+already active.
+
+Both processes use `/tmp/4wd-mecanum.sock` by default. Override it for both
+with the `ROBOT_SOCKET` environment variable. Find the Pi address with
+`hostname -I`, then open `http://PI_ADDRESS:5000` from a device on the same
+trusted network.
+
 
 ## Build and test without a Pi
 
@@ -62,77 +84,48 @@ To preview the complete stack with simulated hardware, use two terminals:
 python3 app.py
 ```
 
-## Raspberry Pi build
+## Setup on a Raspberry Pi
 
-Enable I2C in `raspi-config`, then install a compiler, CMake, Flask, and lgpio.
-Package names can differ on custom Raspberry Pi distributions:
+Enable I2C with `sudo raspi-config` under **Interface Options**. Install the
+build tools and runtime dependencies:
 
 ```bash
 sudo apt update
-sudo apt install build-essential cmake liblgpio-dev python3-flask i2c-tools
+sudo apt install build-essential cmake git python3-flask i2c-tools
+```
+
+Install the lgpio development library from your distribution when available:
+
+```bash
+sudo apt install liblgpio-dev
+```
+
+If `liblgpio-dev` is unavailable, build lgpio from its upstream source:
+
+```bash
+cd /tmp
+git clone --depth 1 --branch v0.2.2 https://github.com/joan2937/lg.git lgpio-src
+cd lgpio-src
+make
+sudo make install
+```
+
+Add your user to the GPIO and I2C groups, then log out and back in:
+
+```bash
 sudo usermod -aG gpio,i2c "$USER"
+```
+
+Build the hardware controller from the project directory:
+
+```bash
+cd ~/4wd-mecanum
 cmake -S . -B build -DROBOT_ENABLE_LGPIO=ON
 cmake --build build --parallel
 ```
 
-If `liblgpio-dev` is unavailable, install the C lgpio development library from
-your distribution or build lgpio from source, then rerun CMake. Log out and
-back in after changing group membership.
+On Raspberry Pi OS Buster, the Raspbian package repository may be unavailable;
+the source-build steps above avoid relying on its `liblgpio-dev` package. Do
+not disable APT's package signature checks to work around repository errors.
 
-Keep the robot stationary while starting the daemon because it takes about two
-seconds to calibrate the gyro:
 
-```bash
-./build/robot_controller
-```
-
-In another terminal:
-
-```bash
-python3 app.py
-```
-
-On the Raspberry Pi, `./run-robot.sh` starts both programs from one terminal.
-Press Ctrl+C to stop the web server and controller together. Do not use this
-launcher while either systemd service is active.
-
-Both processes use `/tmp/4wd-mecanum.sock` by default. Override it for both
-with the `ROBOT_SOCKET` environment variable. Find the Pi address with
-`hostname -I`, then open `http://PI_ADDRESS:5000` from a device on the same
-trusted network.
-
-## Start automatically
-
-The example units in `deploy/` use `/home/pi/4wd-mecanum` and the `pi` user.
-Edit those values if your installation differs, then install them:
-
-```bash
-sudo cp deploy/robot-controller.service deploy/robot-web.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now robot-controller.service robot-web.service
-```
-
-Inspect startup errors with:
-
-```bash
-journalctl -u robot-controller.service -u robot-web.service -f
-```
-
-## Field-centric control
-
-The C++ daemon integrates the MPU-6050 Z-axis gyro. Point the robot in the
-direction that should be field-forward, press **Reset heading**, and enable
-**Field-centric**. The MPU-6050 has no magnetometer, so heading gradually
-drifts and should be reset periodically.
-
-The optional direct Python sensor diagnostic remains available:
-
-```bash
-sudo apt install python3-smbus
-python3 tests/mpu6050_test.py
-```
-
-For hardware validation, raise the wheels, use low PWM commands first, verify
-each wheel direction, then test strafe, rotation, watchdog timeout, and field
-centric movement. The daemon stops all motors on command timeout, malformed
-input, client disconnect, signal, or shutdown.
