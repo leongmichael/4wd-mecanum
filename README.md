@@ -1,6 +1,9 @@
-# Raspberry Pi Mecanum Web Controller
+# Raspberry Pi 4WD Mecanum Robot
 
-This project hosts a touch-friendly controller on the Raspberry Pi. The left
+A Raspberry Pi-controlled, four-wheel-drive mecanum robot. Its wheel layout
+lets it drive forward and backward, strafe sideways, and rotate in place.
+
+This project hosts a web-based controller on the Raspberry Pi. The left
 joystick drives forward/backward and strafes left/right. The right joystick
 rotates the robot.
 
@@ -34,50 +37,95 @@ Power the motors from an appropriate external supply, not from the Pi GPIO
 pins. Remove each L298N enable jumper when its enable input is connected to a
 Pi PWM pin.
 
-## Install and run
+## Architecture
 
-On Raspberry Pi OS:
+The Python Flask application serves the web controller and validates drive
+commands. `robot_client.py` communicates with the C++ controller over a local
+Unix socket. The C++ process controls the motors and MPU-6050, calculates
+mecanum and field-centric drive speeds, and enforces a 400 ms safety watchdog.
+
+## Run the robot
+
+From the project directory on the Pi, run:
 
 ```bash
-sudo apt update
-sudo apt install python3-flask python3-gpiozero python3-smbus i2c-tools
-cd ~/4wd-mecanum
+./run-robot.sh
+```
+
+The launcher starts the controller and web server together in one terminal.
+Keep the robot stationary while the gyro calibrates, and press Ctrl+C to stop
+both programs. The launcher will refuse to start if either systemd service is
+already active.
+
+Both processes use `/tmp/4wd-mecanum.sock` by default. Override it for both
+with the `ROBOT_SOCKET` environment variable. Find the Pi address with
+`hostname -I`, then open `http://PI_ADDRESS:5000` from a device on the same
+trusted network.
+
+
+## Build and test without a Pi
+
+The mock backend builds on macOS or Linux without GPIO libraries:
+
+```bash
+cmake -S . -B build -DROBOT_ENABLE_LGPIO=OFF
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+python3 -m unittest discover -s tests -v
+```
+
+To preview the complete stack with simulated hardware, use two terminals:
+
+```bash
+./build/robot_controller --mock
+```
+
+```bash
 python3 app.py
 ```
 
-Alternatively, install the Python packages in a virtual environment:
+## Setup on a Raspberry Pi
+
+Enable I2C with `sudo raspi-config` under **Interface Options**. Install the
+build tools and runtime dependencies:
 
 ```bash
-python3 -m venv --system-site-packages .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+sudo apt update
+sudo apt install build-essential cmake git python3-flask i2c-tools
 ```
 
-Find the Pi's address:
+Install the lgpio development library from your distribution when available:
 
 ```bash
-hostname -I
+sudo apt install liblgpio-dev
 ```
 
-Connect a phone or computer to the same network and open
-`http://PI_ADDRESS:5000`, replacing `PI_ADDRESS` with the address shown above.
-The server intentionally listens on the local network and does not provide
-authentication, so only run it on a trusted network.
-
-## Field-centric control
-
-Connect the MPU-6050 to 3.3 V, ground, SDA on GPIO 2, and SCL on GPIO 3. Enable
-I2C in `raspi-config`. When the server starts, keep the robot completely still
-for about two seconds while it calibrates the gyro.
-
-Use the **Field-centric** checkbox in the controller to keep joystick
-directions fixed relative to the room. Point the robot in the direction you
-want to call forward, then press **Reset heading**.
-
-The MPU-6050 has no magnetometer, so its heading gradually drifts. Press
-**Reset heading** periodically. You can verify the raw sensor readings with:
+If `liblgpio-dev` is unavailable, build lgpio from its upstream source:
 
 ```bash
-python3 tests/mpu6050_test.py
+cd /tmp
+git clone --depth 1 --branch v0.2.2 https://github.com/joan2937/lg.git lgpio-src
+cd lgpio-src
+make
+sudo make install
 ```
+
+Add your user to the GPIO and I2C groups, then log out and back in:
+
+```bash
+sudo usermod -aG gpio,i2c "$USER"
+```
+
+Build the hardware controller from the project directory:
+
+```bash
+cd ~/4wd-mecanum
+cmake -S . -B build -DROBOT_ENABLE_LGPIO=ON
+cmake --build build --parallel
+```
+
+On Raspberry Pi OS Buster, the Raspbian package repository may be unavailable;
+the source-build steps above avoid relying on its `liblgpio-dev` package. Do
+not disable APT's package signature checks to work around repository errors.
+
+
