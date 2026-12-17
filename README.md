@@ -92,6 +92,10 @@ In another terminal:
 python3 app.py
 ```
 
+On the Raspberry Pi, `./run-robot.sh` starts both programs from one terminal.
+Press Ctrl+C to stop the web server and controller together. Do not use this
+launcher while either systemd service is active.
+
 Both processes use `/tmp/4wd-mecanum.sock` by default. Override it for both
 with the `ROBOT_SOCKET` environment variable. Find the Pi address with
 `hostname -I`, then open `http://PI_ADDRESS:5000` from a device on the same
