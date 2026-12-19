@@ -163,21 +163,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    #stop {
-      min-height: 56px;
-      border: 0;
-      border-radius: 14px;
-      background: var(--danger);
-      color: white;
-      font: inherit;
-      font-size: 1.05rem;
-      font-weight: 800;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    #stop:active { transform: scale(0.99); }
-
     @media (orientation: portrait) and (max-width: 620px) {
       main { padding: 16px; }
       .controls { gap: 16px; }
@@ -194,7 +179,7 @@
     </header>
 
     <section class="speed-panel">
-      <label for="speed">Max speed</label>
+      <label for="speed">Max power</label>
       <input id="speed" type="range" min="10" max="100" value="100" step="5">
       <strong id="speed-value">100%</strong>
     </section>
@@ -226,7 +211,6 @@
       </div>
     </section>
 
-    <button id="stop" type="button">STOP</button>
   </main>
 
   <script>
@@ -381,8 +365,6 @@
         setStatus("IMU error", "offline");
       }
     });
-
-    document.querySelector("#stop").addEventListener("click", emergencyStop);
 
     setInterval(sendDrive, 75);
     window.addEventListener("pagehide", emergencyStop);
