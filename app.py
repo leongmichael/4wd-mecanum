@@ -101,11 +101,11 @@ def create_app(
     app.extensions["robot_drive"] = robot
     app.extensions["drive_watchdog"] = watchdog
 
-    @app.get("/")
+    @app.route("/", methods=["GET"])
     def index() -> str:
         return render_template("index.html")
 
-    @app.post("/api/drive")
+    @app.route("/api/drive", methods=["POST"])
     def drive_robot():
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict):
@@ -137,7 +137,7 @@ def create_app(
             heading=result["heading"],
         )
 
-    @app.post("/api/stop")
+    @app.route("/api/stop", methods=["POST"])
     def stop_robot():
         if watchdog is not None:
             watchdog.disarm()
@@ -147,7 +147,7 @@ def create_app(
             return jsonify(error=str(exc)), 503
         return jsonify(ok=True)
 
-    @app.get("/api/status")
+    @app.route("/api/status", methods=["GET"])
     def status():
         try:
             controller_status = robot.status()
@@ -155,7 +155,7 @@ def create_app(
             return jsonify(ok=False, error=str(exc)), 503
         return jsonify(ok=True, **controller_status)
 
-    @app.post("/api/heading/reset")
+    @app.route("/api/heading/reset", methods=["POST"])
     def reset_heading():
         if watchdog is not None:
             watchdog.disarm()
