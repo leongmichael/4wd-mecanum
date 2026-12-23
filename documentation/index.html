@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Design notes and documentation for a Raspberry Pi controlled 4WD mecanum robot.">
+  <meta name="description" content="Documentation for a Raspberry Pi controlled 4WD mecanum robot.">
   <title>4WD Mecanum Robot</title>
   <style>
     :root {
@@ -43,7 +43,7 @@
     }
 
     .page {
-      width: min(1120px, 94%);
+      width: min(672px, calc(100% - 2rem));
       margin: 0 auto;
       padding: 1.5rem 0 4rem;
     }
@@ -65,7 +65,7 @@
     .toc {
       position: fixed;
       top: 5.5rem;
-      left: 0;
+      left: 1rem;
       width: 175px;
       max-height: calc(100vh - 3rem);
       overflow-y: auto;
@@ -88,9 +88,22 @@
       text-decoration: underline;
     }
 
-    .article { min-width: 0; }
+    .toc a.subheading {
+      padding-left: 1.25rem;
+      border-left-width: 1px;
+      color: #777;
+      font-size: 0.76rem;
+    }
 
-    .article-header { margin-bottom: 3rem; }
+    .article { min-width: 0; width: 100%; }
+
+    .article-header { margin-bottom: 2rem; }
+
+    .article-header figure { margin: 0 0 0.75rem; }
+
+    .article-header h2 { margin: 0 0 0.35rem; }
+
+    .article-header .meta { margin: 0 0 0.65rem; }
 
     h1, h2, h3 {
       color: #111;
@@ -131,7 +144,7 @@
 
     .hero-image {
       display: block;
-      width: 70%;
+      width: 100%;
       height: auto;
       margin: 0 auto;
     }
@@ -248,7 +261,7 @@
     }
 
     @media (max-width: 1100px) {
-      .page { width: min(100% - 2rem, 700px); }
+      .page { width: min(100% - 2rem, 672px); }
       .topline { margin-bottom: 2.2rem; }
       .layout { display: grid; grid-template-columns: 1fr; gap: 1.8rem; }
       .toc { position: static; width: auto; max-height: none; overflow: visible; }
@@ -270,83 +283,66 @@
 </head>
 <body>
   <div class="page">
-    <nav class="topline" aria-label="Project navigation">
-      <span>Project documentation</span>
-    </nav>
-
     <div class="layout">
       <aside class="toc">
         <nav aria-label="Page sections">
           <a href="#overview">Overview</a>
           <a href="#design">Hardware</a>
+          <a class="subheading" href="#main-electronics">Main Electronics</a>
+          <a class="subheading" href="#interchangeable-electronics">Interchangeable Electronics</a>
+          <a class="subheading" href="#drive-wiring">Drive, wiring, and orientation</a>
           <a href="#software">Software architecture</a>
+          <a class="subheading" href="#python-web">Python: web and requests</a>
+          <a class="subheading" href="#cpp-hardware">C++: hardware and control</a>
           <a href="#control">Control loop</a>
+          <a class="subheading" href="#field-centric-control">Field-centric control</a>
           <a href="#bring-up">Setup and testing</a>
-          <a href="#tradeoffs">Design notes</a>
+          <a class="subheading" href="#build-simulate">Build, simulate, then run on the Pi</a>
           <a href="#appendix-network">Appendix: Connectivity Setup</a>
+          <a class="subheading" href="#phone-hotspot">Phone Hotspot Tethering</a>
+          <a class="subheading" href="#wireless-ap">Wireless Access Point (AP) from the Pi</a>
+          <a class="subheading" href="#code-control">Code Control</a>
         </nav>
       </aside>
 
       <main class="article">
         <header class="article-header">
-          <h1>4WD Mecanum Robot</h1>
-          <p class="lede">
-            A small Raspberry Pi robot, controlled from a phone or laptop browser.
-            This page collects the system design, the choices behind the software,
-            and the practical setup that got code from my computer onto the robot.
-          </p>
           <figure>
             <img class="hero-image" src="../assets/robot.png" alt="The four-wheel-drive mecanum robot">
-            <figcaption>The robot and its browser-based controller.</figcaption>
           </figure>
+          <h2>Raspberry Pi 4WD Mecanum Robot</h2>
+          <p class="meta">
+            <a href="https://github.com/leongmichael/4wd-mecanum">Source Code ➚ </a>
+          </p>
+          <p>
+            Affordable Raspberry Pi-based robot. This page collects the system design, the choices behind the software,
+            and the practical setup that got code from my computer onto the robot.
+          </p>
         </header>
 
       <section id="overview">
         <h2>Overview</h2>
-        <h3>A web controller on a small robot</h3>
         <p>
           The project is a four-wheel-drive mecanum robot with a Raspberry Pi
-          running the control stack. A browser page provides two touch-friendly
-          joysticks: one for forward/backward and lateral motion, and one for
-          rotation. The page also exposes a speed limit and, when the IMU is
+          running the control stack. The Pi hosts also hosts the controller web server, allowing the user to control the robot through translational and rotational movement. The page also exposes a speed limit and, when the IMU is
           available, field-centric driving and heading reset.
         </p>
-        <p>
-          The aim was to keep the operator interface simple while separating
-          network-facing input from the timing-sensitive motor control. The Pi
-          hosts the page and API; a local Unix socket carries validated motion
-          commands to the C++ controller.
-        </p>
+
         <figure>
           <img class="hero-image" src="../assets/controller.png" alt="The robot's browser-based joystick controller">
-          <figcaption>The controller is designed for touch screens as well as a desktop browser.</figcaption>
+          <figcaption>Instance of web-based controller</figcaption>
         </figure>
       </section>
 
       <section id="design">
         <h2>Hardware</h2>
-        <h3>Drive, wiring, and orientation</h3>
         <p>
           Four independently driven mecanum wheels combine forward motion,
-          sideways strafe, and rotation. The motor interface uses three GPIO
-          signals per wheel: forward, backward, and PWM enable. GPIO numbers
-          below use BCM numbering.
+          sideways strafe, and rotation.
         </p>
-        <table>
-          <thead>
-            <tr><th>Wheel</th><th>Motor</th><th>Forward</th><th>Backward</th><th>Enable</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Front right</td><td>1</td><td>GPIO 27</td><td>GPIO 17</td><td>GPIO 18</td></tr>
-            <tr><td>Rear right</td><td>2</td><td>GPIO 6</td><td>GPIO 5</td><td>GPIO 12</td></tr>
-            <tr><td>Rear left</td><td>3</td><td>GPIO 26</td><td>GPIO 21</td><td>GPIO 19</td></tr>
-            <tr><td>Front left</td><td>4</td><td>GPIO 20</td><td>GPIO 16</td><td>GPIO 13</td></tr>
-          </tbody>
-        </table>
-        <h3>Core provided components</h3>
+        <h3 id="main-electronics">Main Electronics</h3>
         <p>
           Estimated prices below are the pack prices provided for the build.
-          Cost per component is the pack price divided by the pack size.
         </p>
         <table>
           <thead>
@@ -381,30 +377,53 @@
               <td>~$2.50–$3.50 / wheel</td>
               <td><a href="https://www.amazon.com/dp/B08TV2STHL">Amazon (B08TV2STHL)</a></td>
             </tr>
+            <tr>
+              <td>Inertial measurement unit</td>
+              <td>SHILLEHTEK MPU6050 / MPU-6050 pre-soldered GY-521 module</td>
+              <td>Not specified</td>
+              <td>Not specified</td>
+              <td><a href="https://www.amazon.com/dp/B0BMY15TC4?ref_=ppx_hzsearch_conn_dt_b_fed_asin_title_2">Amazon (B0BMY15TC4)</a></td>
+            </tr>
           </tbody>
         </table>
-        <h3>Required supporting hardware</h3>
+        <h3 id="interchangeable-electronics">Interchangeable Electronics</h3>
+        <p>
+          These components have been swapped constantly and do not need to be
+          followed directly. The following are the ones used in this build.
+        </p>
         <table>
           <thead>
-            <tr><th>Name</th><th>Item</th><th>Cost</th><th>Cost/component</th></tr>
+            <tr><th>Name</th><th>Item</th></tr>
           </thead>
           <tbody>
             <tr>
               <td>Motor controller power</td>
               <td>2 × 9V batteries</td>
-              <td>Not specified</td>
-              <td>Not specified</td>
             </tr>
             <tr>
               <td>Raspberry Pi power</td>
               <td>Typical USB battery pack</td>
-              <td>Not specified</td>
-              <td>Not specified</td>
             </tr>
           </tbody>
         </table>
+        <h3 id="drive-wiring">Drive, wiring, and orientation</h3>
         <p>
-          An MPU-6050 supplies the Z-axis gyro reading used to estimate heading.
+          The motor interface uses three GPIO signals per wheel: forward,
+          backward, and PWM enable. GPIO numbers below use BCM numbering.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Wheel</th><th>Motor</th><th>Forward</th><th>Backward</th><th>Enable</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Front right</td><td>1</td><td>GPIO 27</td><td>GPIO 17</td><td>GPIO 18</td></tr>
+            <tr><td>Rear right</td><td>2</td><td>GPIO 6</td><td>GPIO 5</td><td>GPIO 12</td></tr>
+            <tr><td>Rear left</td><td>3</td><td>GPIO 26</td><td>GPIO 21</td><td>GPIO 19</td></tr>
+            <tr><td>Front left</td><td>4</td><td>GPIO 20</td><td>GPIO 16</td><td>GPIO 13</td></tr>
+          </tbody>
+        </table>
+        <p>
+          The MPU-6050 supplies the Z-axis gyro reading used to estimate heading.
           It connects to the Pi over I²C; the default sensor address is
           <code>0x68</code> when AD0 is low.
         </p>
@@ -419,14 +438,11 @@
             <tr><td>SCL</td><td>GPIO 3 (SCL)</td><td>5</td></tr>
           </tbody>
         </table>
-        <div class="callout">
-          <p><strong>Power and wiring:</strong> connect the Pi and motor-controller grounds, but power motors from an appropriate external supply—not from Pi GPIO pins. Remove each L298N enable jumper when that enable input is driven by Pi PWM.</p>
-        </div>
+
       </section>
 
       <section id="software">
         <h2>Software architecture</h2>
-        <h3>One interface, two control processes</h3>
         <p>
           The stack is split at a local process boundary. Flask handles browser
           requests and input validation, while the C++ daemon owns GPIO, motor
@@ -440,7 +456,7 @@
         </div>
         <div class="cards">
           <article class="card">
-            <h3>Python: web and requests</h3>
+            <h3 id="python-web">Python: web and requests</h3>
             <p>
               <code>app.py</code> serves the controller and exposes
               <code>/api/drive</code>, <code>/api/stop</code>,
@@ -450,7 +466,7 @@
             </p>
           </article>
           <article class="card">
-            <h3>C++: hardware and control</h3>
+            <h3 id="cpp-hardware">C++: hardware and control</h3>
             <p>
               <code>robot_controller</code> selects the real lgpio backend or
               a mock backend, reads the IMU, mixes wheel speeds, and drives the
@@ -470,7 +486,7 @@
 
       <section id="control">
         <h2>Control loop</h2>
-        <h3>Field-centric control</h3>
+        <h3 id="field-centric-control">Field-centric control</h3>
         <p>
           The browser sends normalized strafe, forward, rotation, and maximum
           speed values. The controller combines those three motion components
@@ -489,6 +505,11 @@ front left  = forward + strafe + rotation</code></pre>
           Field-centric control instead treats the joystick vector as a desired
           direction in a fixed field frame.
         </p>
+
+        <div class="callout">
+          <p><strong>Example:</strong> move the robot forward, then rotate it 90 degrees clockwise. Without field-centric control, "forward" continues to mean the direction of the robot's nose, so the robot moves right like a car turning around. With field-centric control, pushing forward on the joystick continues to move the robot away from the operator's position.</p>
+        </div>
+
         <p>
           The controller needs to convert that field-frame vector into the
           robot's body frame before calculating wheel speeds. If the robot has
@@ -523,7 +544,7 @@ body forward = -field strafe × sin(θ) + field forward × cos(θ)</code></pre>
 
       <section id="bring-up">
         <h2>Setup and testing</h2>
-        <h3>Build, simulate, then run on the Pi</h3>
+        <h3 id="build-simulate">Build, simulate, then run on the Pi</h3>
         <p>
           A mock hardware backend makes it possible to build and exercise the
           software on a development computer before connecting GPIO hardware.
@@ -547,55 +568,17 @@ python3 app.py</code></pre>
         </p>
       </section>
 
-      <section id="tradeoffs">
-        <h2>Design notes</h2>
-        <h3>What this architecture makes easier—and what it doesn't</h3>
-        <div class="cards">
-          <article class="card">
-            <h3>Test without the chassis</h3>
-            <p>
-              Hardware is behind a C++ interface with mock and lgpio
-              implementations. Control math and the web/API path can be
-              developed without a Raspberry Pi or live motor outputs.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Keep the hardware local</h3>
-            <p>
-              The browser-facing service accepts bounded command values; only
-              the local controller process talks to GPIO. The socket boundary
-              also lets either process be restarted independently during
-              development.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Open-loop motion</h3>
-            <p>
-              There are no wheel encoders in the current controller. Motor
-              output follows commanded PWM, so wheel speed and distance are not
-              measured or corrected in feedback.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Heading is an estimate</h3>
-            <p>
-              Gyro integration gives useful short-term orientation, but bias
-              and accumulated drift mean field-centric direction is not an
-              absolute position reference.
-            </p>
-          </article>
-        </div>
-      </section>
-
       <section id="appendix-network" class="appendix">
         <h2>Appendix: Connectivity Setup</h2>
-        <h3>From a phone hotspot to the Pi's own Wi-Fi</h3>
+        <h3 id="phone-hotspot">Phone Hotspot Tethering</h3>
         <p>
           I first brought the Raspberry Pi online through my phone's hotspot.
           That gave the Pi a network connection during initial setup and let
           another device reach the controller while both were on the same
           network.
         </p>
+
+        <h3 id="wireless-ap">Wireless Access Point (AP) from the Pi</h3>
         <p>
           Later, I changed the setup so the Pi provided its own Wi-Fi network.
           Instead of depending on the phone hotspot, I could connect a phone or
@@ -604,7 +587,7 @@ python3 app.py</code></pre>
           the Pi; the browser-to-Flask-to-controller software path stayed the
           same.
         </p>
-        <h3>How code moved onto the robot</h3>
+        <h3 id="code-control">Code Control</h3>
         <p>
           I used Git as the handoff between my main computer and the Pi: I made
           and tested code changes on my computer, pushed them to the project's
