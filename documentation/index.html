@@ -149,6 +149,69 @@
       margin: 0 auto;
     }
 
+    .birdseye-comparison {
+      --position: 50%;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 810 / 757;
+      overflow: hidden;
+      background: #eee;
+    }
+
+    .birdseye-comparison img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .birdseye-cad {
+      clip-path: inset(0 calc(100% - var(--position)) 0 0);
+    }
+
+    .birdseye-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--position);
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 20%);
+      transform: translateX(-1px);
+      pointer-events: none;
+    }
+
+    .birdseye-divider::before {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 38px;
+      height: 38px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #222;
+      content: "↔";
+      color: #fff;
+      font-size: 1.1rem;
+      line-height: 34px;
+      text-align: center;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+    }
+
+    .birdseye-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize;
+    }
+
     .controller-frame {
       display: block;
       width: 100%;
@@ -296,7 +359,8 @@
         <nav aria-label="Page sections">
           <a href="#overview">Overview</a>
           <a href="#design">Hardware</a>
-          <a class="subheading" href="#main-electronics">Main Electronics</a>
+          <a class="subheading" href="#cad">Chassis</a>
+          <a class="subheading" href="#main-electronics">Electronics</a>
           <a class="subheading" href="#interchangeable-electronics">Interchangeable Electronics</a>
           <a class="subheading" href="#drive-wiring">Drive, wiring, and orientation</a>
           <a href="#software">Software architecture</a>
@@ -321,7 +385,7 @@
           </figure>
           <h2>Raspberry Pi 4WD Mecanum Robot</h2>
           <p class="meta">
-            <a href="https://github.com/leongmichael/4wd-mecanum">Source Code ➚ </a>
+            <a href="https://github.com/leongmichael/4wd-mecanum" target="_blank" rel="noopener noreferrer">Source Code ➚ </a>
           </p>
           <p>
             Affordable Raspberry Pi-based robot. This page collects the system design, the choices behind the software,
@@ -354,7 +418,47 @@
           Four independently driven mecanum wheels combine forward motion,
           sideways strafe, and rotation.
         </p>
-        <h3 id="main-electronics">Main Electronics</h3>
+        <h3 id="cad">Chassis</h3>
+        <p>
+          I used Onshape to make a basic chassis that houses the electronics.
+          The design intentionally positions the motors, Raspberry Pi, motor
+          controller, and IMU. The IMU is mounted on a small breadboard and
+          taped onto the chassis surface.
+        </p>
+        <p>
+          Power sources and batteries are not fixed into the CAD layout. They
+          can be placed and taped onto the chassis as needed, adding flexibility
+          to battery choice and placement. This is not the most efficient setup,
+          but it is sufficient for personal use.
+        </p>
+        <figure>
+          <div class="birdseye-comparison">
+            <img src="../assets/birdseye-real.jpg" alt="Birdseye view of the completed robot chassis">
+            <img class="birdseye-cad" src="../assets/birdseye-cad.png" alt="Birdseye view of the robot chassis CAD">
+            <div class="birdseye-divider" aria-hidden="true"></div>
+            <input class="birdseye-range" type="range" min="0" max="100" value="50" aria-label="Compare CAD and completed chassis">
+          </div>
+          <figcaption>Drag to compare the CAD layout with the assembled chassis.</figcaption>
+        </figure>
+<script>
+  document.querySelectorAll(".birdseye-comparison").forEach((comparison) => {
+    const range = comparison.querySelector(".birdseye-range");
+    range.addEventListener("input", () => {
+      comparison.style.setProperty("--position", `${range.value}%`);
+    });
+  });
+</script>
+        <p>
+          
+          I added small crevices in the corners to store 8 mm × 2 mm magnets in
+          both the chassis and the lid. The magnets keep the lid removable while
+          helping cover and protect the electronics underneath.
+        </p>
+        <figure>
+          <img class="hero-image" src="../assets/transparent-lid-cad.png" alt="Transparent CAD view of the lid housing the robot electronics">
+          <figcaption>The transparent lid CAD showing how it covers and houses the electronics.</figcaption>
+        </figure>
+        <h3 id="main-electronics">Electronics</h3>
         <p>
           Estimated prices below are the pack prices provided for the build.
         </p>
@@ -368,35 +472,35 @@
               <td>Raspberry Pi 3 Model B (SC0022), 1 unit</td>
               <td>~$35.00</td>
               <td>~$35.00 / Pi</td>
-              <td><a href="https://www.adafruit.com/product/3055">Adafruit product page</a></td>
+              <td><a href="https://www.adafruit.com/product/3055" target="_blank" rel="noopener noreferrer">Adafruit product page</a></td>
             </tr>
             <tr>
               <td>Motor Driver Controller</td>
               <td>HiLetgo L298N (2 used from 4-pack)</td>
               <td>~$11–$13 / 4-pack</td>
               <td>~$2.75–$3.25 / board</td>
-              <td><a href="https://www.amazon.com/dp/B07BK1QL5T">Amazon (B07BK1QL5T)</a></td>
+              <td><a href="https://www.amazon.com/dp/B07BK1QL5T" target="_blank" rel="noopener noreferrer">Amazon (B07BK1QL5T)</a></td>
             </tr>
             <tr>
               <td>DC geared TT motors</td>
               <td>Gebildet 1:48 dual-axis (4 used from 6-pack)</td>
               <td>~$12–$15 / 6-pack</td>
               <td>~$2.00–$2.50 / motor</td>
-              <td><a href="https://www.amazon.com/dp/B08M45JWMD">Amazon (B08M45JWMD)</a></td>
+              <td><a href="https://www.amazon.com/dp/B08M45JWMD" target="_blank" rel="noopener noreferrer">Amazon (B08M45JWMD)</a></td>
             </tr>
             <tr>
               <td>48 mm mecanum wheels</td>
               <td>Eujgoov omnidirectional (4 wheels, 2 left + 2 right)</td>
               <td>~$10–$14 / 4-pack</td>
               <td>~$2.50–$3.50 / wheel</td>
-              <td><a href="https://www.amazon.com/dp/B08TV2STHL">Amazon (B08TV2STHL)</a></td>
+              <td><a href="https://www.amazon.com/dp/B08TV2STHL" target="_blank" rel="noopener noreferrer">Amazon (B08TV2STHL)</a></td>
             </tr>
             <tr>
               <td>Inertial measurement unit (IMU)</td>
               <td>SHILLEHTEK MPU6050 / MPU-6050 2-pack pre-soldered GY-521 modules</td>
               <td>$9.90 / 2-pack</td>
               <td>$4.95 / module</td>
-              <td><a href="https://www.amazon.com/dp/B0BMY15TC4?ref_=ppx_hzsearch_conn_dt_b_fed_asin_title_2">Amazon (B0BMY15TC4)</a></td>
+              <td><a href="https://www.amazon.com/dp/B0BMY15TC4?ref_=ppx_hzsearch_conn_dt_b_fed_asin_title_2" target="_blank" rel="noopener noreferrer">Amazon (B0BMY15TC4)</a></td>
             </tr>
           </tbody>
           <tfoot>
@@ -409,21 +513,34 @@
         </table>
         <h3 id="interchangeable-electronics">Interchangeable Electronics</h3>
         <p>
-          These components have been swapped constantly and do not need to be
+          These components do not need to be
           followed directly. The following are the ones used in this build.
         </p>
         <table>
           <thead>
-            <tr><th>Name</th><th>Item</th></tr>
+            <tr><th>Name</th><th>Item</th><th>Cost</th><th>Cost/component</th><th>Link</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Motor controller power</td>
-              <td>2 × 9V batteries</td>
+              <td>Power Source - 9V Battery</td>
+              <td>PKCELL 9V batteries, 10-pack</td>
+              <td>$8.99 / 10-pack</td>
+              <td>$0.90 / battery</td>
+              <td><a href="https://www.amazon.com/PKCELL-9V-Batteries-Battery-Detector/dp/B00ZTS55Y4" target="_blank" rel="noopener noreferrer">Amazon (B00ZTS55Y4)</a></td>
             </tr>
             <tr>
-              <td>Raspberry Pi power</td>
-              <td>Typical USB battery pack</td>
+              <td>Power Source - Battery Holder</td>
+              <td>QTEATAK 8-pack AA battery holder bundle with wire</td>
+              <td>$9.99 / 8-pack</td>
+              <td>$1.25 / holder</td>
+              <td><a href="https://www.amazon.com/Pack-Battery-Holder-Bundle-QTEATAK/dp/B07WY3VMNN" target="_blank" rel="noopener noreferrer">Amazon (B07WY3VMNN)</a></td>
+            </tr>
+            <tr>
+              <td>Chassis and lid magnets</td>
+              <td>8 mm × 2 mm magnets, 50-pack</td>
+              <td>$5.99 / 50-pack</td>
+              <td>$0.12 / magnet</td>
+              <td><a href="https://www.amazon.com/Fridge-Magnets-Refrigerator-Crafts-Whiteboard/dp/B09XMJBRFZ?th=1" target="_blank" rel="noopener noreferrer">Amazon (B09XMJBRFZ)</a></td>
             </tr>
           </tbody>
         </table>
@@ -587,7 +704,7 @@ python3 app.py</code></pre>
           <code>i2c-tools</code>, and lgpio, then build with
           <code>ROBOT_ENABLE_LGPIO=ON</code>. Keep the robot still while the
           controller calibrates the gyro. The
-          <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md">project README</a>
+          <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md" target="_blank" rel="noopener noreferrer">project README</a>
           has the full package installation and hardware wiring instructions.
         </p>
         <h3 id="run-the-robot">Run the robot</h3>
@@ -642,7 +759,7 @@ python3 app.py</code></pre>
             repository does not include the Pi's Wi-Fi credentials, access
             point configuration, or the exact commands used for that setup.
             Keep the robot network limited to trusted devices, and use the
-            <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md"><code>hostname -I</code></a>
+            <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md" target="_blank" rel="noopener noreferrer"><code>hostname -I</code></a>
             instruction in the README to find the Pi's current address when
             the devices share a network.
           </p>
@@ -652,7 +769,7 @@ python3 app.py</code></pre>
     </div>
 
     <footer>
-      <p>Project documentation for <a href="https://github.com/leongmichael/4wd-mecanum">leongmichael/4wd-mecanum</a>. Hardware setup and network details can vary by Raspberry Pi OS release and local configuration.</p>
+      <p>Project documentation for <a href="https://github.com/leongmichael/4wd-mecanum" target="_blank" rel="noopener noreferrer">leongmichael/4wd-mecanum</a>. Hardware setup and network details can vary by Raspberry Pi OS release and local configuration.</p>
     </footer>
   </div>
 </body>
