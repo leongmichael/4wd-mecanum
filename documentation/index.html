@@ -302,10 +302,11 @@
           <a href="#software">Software architecture</a>
           <a class="subheading" href="#python-web">Python: web and requests</a>
           <a class="subheading" href="#cpp-hardware">C++: hardware and control</a>
-          <a href="#control">Control loop</a>
+          <a href="#control">Controls</a>
           <a class="subheading" href="#field-centric-control">Field-centric control</a>
           <a href="#bring-up">Setup and testing</a>
           <a class="subheading" href="#build-simulate">Build, simulate, then run on the Pi</a>
+          <a class="subheading" href="#run-the-robot">Run the robot</a>
           <a href="#appendix-network">Appendix: Connectivity Setup</a>
           <a class="subheading" href="#phone-hotspot">Phone Hotspot Tethering</a>
           <a class="subheading" href="#wireless-ap">Wireless Access Point (AP) from the Pi</a>
@@ -363,14 +364,14 @@
           </thead>
           <tbody>
             <tr>
-              <td>Single-board computer</td>
+              <td>Raspberry Pi</td>
               <td>Raspberry Pi 3 Model B (SC0022), 1 unit</td>
               <td>~$35.00</td>
               <td>~$35.00 / Pi</td>
               <td><a href="https://www.adafruit.com/product/3055">Adafruit product page</a></td>
             </tr>
             <tr>
-              <td>Dual H-bridge motor driver</td>
+              <td>Motor Driver Controller</td>
               <td>HiLetgo L298N (2 used from 4-pack)</td>
               <td>~$11–$13 / 4-pack</td>
               <td>~$2.75–$3.25 / board</td>
@@ -391,13 +392,20 @@
               <td><a href="https://www.amazon.com/dp/B08TV2STHL">Amazon (B08TV2STHL)</a></td>
             </tr>
             <tr>
-              <td>Inertial measurement unit</td>
-              <td>SHILLEHTEK MPU6050 / MPU-6050 pre-soldered GY-521 module</td>
-              <td>Not specified</td>
-              <td>Not specified</td>
+              <td>Inertial measurement unit (IMU)</td>
+              <td>SHILLEHTEK MPU6050 / MPU-6050 2-pack pre-soldered GY-521 modules</td>
+              <td>$9.90 / 2-pack</td>
+              <td>$4.95 / module</td>
               <td><a href="https://www.amazon.com/dp/B0BMY15TC4?ref_=ppx_hzsearch_conn_dt_b_fed_asin_title_2">Amazon (B0BMY15TC4)</a></td>
             </tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2"><strong>Estimated total: ~$77.90–$86.90</strong></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
         <h3 id="interchangeable-electronics">Interchangeable Electronics</h3>
         <p>
@@ -424,6 +432,10 @@
           The motor interface uses three GPIO signals per wheel: forward,
           backward, and PWM enable. GPIO numbers below use BCM numbering.
         </p>
+        <figure>
+          <img class="hero-image" src="../assets/raspi-pinout.png" alt="Raspberry Pi GPIO pinout diagram">
+          <figcaption>Raspberry Pi GPIO pinout used for the wiring.</figcaption>
+        </figure>
         <table>
           <thead>
             <tr><th>Wheel</th><th>Motor</th><th>Forward</th><th>Backward</th><th>Enable</th></tr>
@@ -467,8 +479,8 @@
           <div class="diagram-step"><strong>Unix socket</strong><span>Local request/response protocol</span></div>
           <div class="diagram-step"><strong>C++ controller</strong><span>GPIO, IMU, and motor outputs</span></div>
         </div>
-        <div class="cards">
-          <article class="card">
+        <div>
+          <article>
             <h3 id="python-web">Python: web and requests</h3>
             <p>
               <code>app.py</code> serves the controller and exposes
@@ -478,7 +490,7 @@
               ranges before forwarding them.
             </p>
           </article>
-          <article class="card">
+          <article>
             <h3 id="cpp-hardware">C++: hardware and control</h3>
             <p>
               <code>robot_controller</code> selects the real lgpio backend or
@@ -498,7 +510,7 @@
       </section>
 
       <section id="control">
-        <h2>Control loop</h2>
+        <h2>Controls</h2>
         <h3 id="field-centric-control">Field-centric control</h3>
         <p>
           The browser sends normalized strafe, forward, rotation, and maximum
@@ -576,8 +588,23 @@ python3 app.py</code></pre>
           <code>ROBOT_ENABLE_LGPIO=ON</code>. Keep the robot still while the
           controller calibrates the gyro. The
           <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md">project README</a>
-          has the full package installation,
-          hardware wiring, and run instructions.
+          has the full package installation and hardware wiring instructions.
+        </p>
+        <h3 id="run-the-robot">Run the robot</h3>
+        <p>From the project directory on the Pi, run:</p>
+        <pre><code>./run-robot.sh</code></pre>
+        <p>
+          The launcher starts the controller and web server together in one
+          terminal. Keep the robot stationary while the gyro calibrates, and
+          press <code>Ctrl+C</code> to stop both programs. The launcher refuses
+          to start if either systemd service is already active.
+        </p>
+        <p>
+          Both processes use <code>/tmp/4wd-mecanum.sock</code> by default.
+          Override it for both with the <code>ROBOT_SOCKET</code> environment
+          variable. Find the Pi address with <code>hostname -I</code>, then open
+          <code>http://PI_ADDRESS:5000</code> from a device on the same trusted
+          network.
         </p>
       </section>
 
