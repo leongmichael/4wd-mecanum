@@ -3,7 +3,7 @@
 A Raspberry Pi-controlled, four-wheel-drive mecanum robot. This project hosts a web-based controller on the Raspberry Pi. The left joystick drives forward/backward and strafes left/right. The right joystick
 rotates the robot.
 
-[Read the project documentation](docs/).
+[Read the full project documentation and writeup.](https://leongmichael.github.io/4wd-mecanum/).
 
 
 | Robot | Controller |
