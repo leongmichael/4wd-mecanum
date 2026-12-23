@@ -290,7 +290,6 @@
       <main class="article">
         <header class="article-header">
           <h1>4WD Mecanum Robot</h1>
-          <p class="meta">Raspberry Pi · Mecanum drive · C++ · Python + Flask</p>
           <p class="lede">
             A small Raspberry Pi robot, controlled from a phone or laptop browser.
             This page collects the system design, the choices behind the software,
@@ -342,6 +341,62 @@
             <tr><td>Rear right</td><td>2</td><td>GPIO 6</td><td>GPIO 5</td><td>GPIO 12</td></tr>
             <tr><td>Rear left</td><td>3</td><td>GPIO 26</td><td>GPIO 21</td><td>GPIO 19</td></tr>
             <tr><td>Front left</td><td>4</td><td>GPIO 20</td><td>GPIO 16</td><td>GPIO 13</td></tr>
+          </tbody>
+        </table>
+        <h3>Core provided components</h3>
+        <p>
+          Estimated prices below are the pack prices provided for the build.
+          Cost per component is the pack price divided by the pack size.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Item</th><th>Cost</th><th>Cost/component</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Single-board computer</td>
+              <td>Raspberry Pi 3 Model B (SC0022), 1 unit</td>
+              <td>~$35.00</td>
+              <td>~$35.00 / Pi</td>
+            </tr>
+            <tr>
+              <td>Dual H-bridge motor driver</td>
+              <td>HiLetgo L298N (2 used from 4-pack)</td>
+              <td>~$11–$13 / 4-pack</td>
+              <td>~$2.75–$3.25 / board</td>
+            </tr>
+            <tr>
+              <td>DC geared TT motors</td>
+              <td>Gebildet 1:48 dual-axis (4 used from 6-pack)</td>
+              <td>~$12–$15 / 6-pack</td>
+              <td>~$2.00–$2.50 / motor</td>
+            </tr>
+            <tr>
+              <td>48 mm mecanum wheels</td>
+              <td>Eujgoov omnidirectional (4 wheels, 2 left + 2 right)</td>
+              <td>~$10–$14 / 4-pack</td>
+              <td>~$2.50–$3.50 / wheel</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>Required supporting hardware</h3>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Item</th><th>Cost</th><th>Cost/component</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Motor controller power</td>
+              <td>2 × 9V batteries</td>
+              <td>Not specified</td>
+              <td>Not specified</td>
+            </tr>
+            <tr>
+              <td>Raspberry Pi power</td>
+              <td>Typical USB battery pack</td>
+              <td>Not specified</td>
+              <td>Not specified</td>
+            </tr>
           </tbody>
         </table>
         <p>
@@ -411,7 +466,7 @@
 
       <section id="control">
         <h2>Control loop</h2>
-        <h3>From joystick position to wheel speed</h3>
+        <h3>Field-centric control</h3>
         <p>
           The browser sends normalized strafe, forward, rotation, and maximum
           speed values. The controller combines those three motion components
