@@ -149,6 +149,14 @@
       margin: 0 auto;
     }
 
+    .controller-frame {
+      display: block;
+      width: 100%;
+      height: 620px;
+      border: 1px solid #ddd;
+      background: #0d1016;
+    }
+
     figure { margin: 1.5rem 0 0; }
 
     figcaption {
@@ -329,8 +337,13 @@
         </p>
 
         <figure>
-          <img class="hero-image" src="../assets/controller.png" alt="The robot's browser-based joystick controller">
-          <figcaption>Instance of web-based controller</figcaption>
+          <iframe
+            class="controller-frame"
+            src="../templates/index.html"
+            title="Interactive mock of the robot controller"
+            loading="lazy"
+          ></iframe>
+          <figcaption>Interactive mock of the browser-based controller.</figcaption>
         </figure>
       </section>
 
