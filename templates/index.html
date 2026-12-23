@@ -229,6 +229,7 @@
     const headingElement = document.querySelector("#heading");
     const resetHeadingButton = document.querySelector("#reset-heading");
     let requestInFlight = false;
+    const mockMode = window.location.protocol === "file:";
 
     function setStatus(text, className = "") {
       statusElement.textContent = text;
@@ -242,6 +243,10 @@
     }
 
     async function sendDrive() {
+      if (mockMode) {
+        setStatus("Mock Controller", "online");
+        return;
+      }
       if (requestInFlight || !hasMotion()) return;
       requestInFlight = true;
       try {
@@ -261,6 +266,10 @@
     }
 
     function stopRobot() {
+      if (mockMode) {
+        setStatus("Mock Controller", "online");
+        return;
+      }
       fetch("/api/stop", {
         method: "POST",
         keepalive: true,
@@ -357,6 +366,10 @@
 
     resetHeadingButton.addEventListener("click", async () => {
       emergencyStop();
+      if (mockMode) {
+        headingElement.textContent = "Heading 0.0°";
+        return;
+      }
       try {
         const response = await fetch("/api/heading/reset", { method: "POST" });
         if (!response.ok) throw new Error();
@@ -373,6 +386,13 @@
     });
 
     async function updateStatus() {
+      if (mockMode) {
+        setStatus("Mock Controller", "online");
+        fieldToggle.disabled = false;
+        resetHeadingButton.disabled = false;
+        headingElement.textContent = "Heading 0.0°";
+        return;
+      }
       try {
         const response = await fetch("/api/status", { cache: "no-store" });
         if (!response.ok) throw new Error();
