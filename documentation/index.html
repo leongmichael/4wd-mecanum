@@ -305,7 +305,8 @@
         </header>
 
       <section id="overview">
-        <h2>A web controller on a small robot</h2>
+        <h2>Overview</h2>
+        <h3>A web controller on a small robot</h3>
         <p>
           The project is a four-wheel-drive mecanum robot with a Raspberry Pi
           running the control stack. A browser page provides two touch-friendly
@@ -326,7 +327,8 @@
       </section>
 
       <section id="design">
-        <h2>Drive, wiring, and orientation</h2>
+        <h2>Hardware</h2>
+        <h3>Drive, wiring, and orientation</h3>
         <p>
           Four independently driven mecanum wheels combine forward motion,
           sideways strafe, and rotation. The motor interface uses three GPIO
@@ -366,7 +368,8 @@
       </section>
 
       <section id="software">
-        <h2>One interface, two control processes</h2>
+        <h2>Software architecture</h2>
+        <h3>One interface, two control processes</h3>
         <p>
           The stack is split at a local process boundary. Flask handles browser
           requests and input validation, while the C++ daemon owns GPIO, motor
@@ -409,7 +412,8 @@
       </section>
 
       <section id="control">
-        <h2>From joystick position to wheel speed</h2>
+        <h2>Control loop</h2>
+        <h3>From joystick position to wheel speed</h3>
         <p>
           The browser sends normalized strafe, forward, rotation, and maximum
           speed values. The controller combines those three motion components
@@ -433,7 +437,8 @@ front left  = forward + strafe + rotation</code></pre>
       </section>
 
       <section id="bring-up">
-        <h2>Build, simulate, then run on the Pi</h2>
+        <h2>Setup and testing</h2>
+        <h3>Build, simulate, then run on the Pi</h3>
         <p>
           A mock hardware backend makes it possible to build and exercise the
           software on a development computer before connecting GPIO hardware.
@@ -457,7 +462,8 @@ python3 app.py</code></pre>
       </section>
 
       <section id="tradeoffs">
-        <h2>What this architecture makes easier—and what it doesn't</h2>
+        <h2>Design notes</h2>
+        <h3>What this architecture makes easier—and what it doesn't</h3>
         <div class="cards">
           <article class="card">
             <h3>Test without the chassis</h3>
@@ -496,7 +502,8 @@ python3 app.py</code></pre>
       </section>
 
       <section id="appendix-network" class="appendix">
-        <h2>From a phone hotspot to the Pi's own Wi-Fi</h2>
+        <h2>Connectivity appendix</h2>
+        <h3>From a phone hotspot to the Pi's own Wi-Fi</h3>
         <p>
           I first brought the Raspberry Pi online through my phone's hotspot.
           That gave the Pi a network connection during initial setup and let
@@ -533,7 +540,8 @@ python3 app.py</code></pre>
       </section>
 
       <section id="references">
-        <h2>References and inspiration</h2>
+        <h2>References</h2>
+        <h3>Further reading and inspiration</h3>
         <ul class="references">
           <li><a href="../README.md">This repository's README</a> — current wiring, build, setup, and testing instructions.</li>
           <li><a href="https://github.com/ethangao907/TurretedDifferentialSwerve">Turreted Differential Swerve README</a> — an example of a practical hardware-project write-up covering cost, fabrication, electronics, assembly, and limitations.</li>
