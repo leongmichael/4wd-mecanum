@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Design notes and documentation for a Raspberry Pi controlled 4WD mecanum robot.">
+  <title>4WD Mecanum Robot · Project Notes</title>
+  <style>
+    :root {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #222;
+      background: #fff;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 1.5rem;
+    }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: #222;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.16em;
+    }
+
+    a:hover { text-decoration-thickness: 2px; }
+
+    a:focus-visible, summary:focus-visible {
+      outline: 2px solid #222;
+      outline-offset: 3px;
+    }
+
+    .page {
+      width: min(1120px, 94%);
+      margin: 0 auto;
+      padding: 1.5rem 0 4rem;
+    }
+
+    .topline {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 3.5rem;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .layout {
+      position: relative;
+    }
+
+    .toc {
+      position: fixed;
+      top: 5.5rem;
+      left: max(calc((100vw - 1120px) / 2), 1.5rem);
+      width: 175px;
+      max-height: calc(100vh - 3rem);
+      overflow-y: auto;
+    }
+
+    .toc nav { display: grid; }
+
+    .toc a {
+      padding: 0.28rem 0.65rem;
+      border-left: 1px solid #ddd;
+      color: #666;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      text-decoration: none;
+    }
+
+    .toc a:hover, .toc a:focus-visible {
+      border-left-color: #222;
+      color: #111;
+      text-decoration: underline;
+    }
+
+    .article { min-width: 0; }
+
+    .article-header { margin-bottom: 3rem; }
+
+    h1, h2, h3 {
+      color: #111;
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3rem);
+      letter-spacing: -0.04em;
+    }
+
+    h2 {
+      margin: 0 0 1rem;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 1.7rem 0 0.55rem;
+      font-size: 1.08rem;
+    }
+
+    p { margin: 0 0 1rem; }
+
+    .meta {
+      margin: 0.6rem 0 1.3rem;
+      color: #666;
+      font-size: 0.86rem;
+    }
+
+    .lede {
+      max-width: 660px;
+      margin: 0.9rem 0 1.4rem;
+      color: #444;
+      font-size: 1.08rem;
+    }
+
+    .hero-image {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figure { margin: 1.5rem 0 0; }
+
+    figcaption {
+      margin-top: 0.45rem;
+      color: #666;
+      font-size: 0.8rem;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 1.5rem;
+      margin: 1.2rem 0;
+    }
+
+    .card { padding: 0; }
+    .card p:last-child { margin-bottom: 0; }
+
+    .diagram {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 1.2rem;
+      margin: 1.4rem 0;
+    }
+
+    .diagram-step {
+      position: relative;
+      padding: 0;
+    }
+
+    .diagram-step:not(:last-child)::after {
+      position: absolute;
+      top: 50%;
+      right: -0.9rem;
+      color: #777;
+      content: "→";
+      font-size: 1rem;
+      transform: translateY(-50%);
+    }
+
+    .diagram-step strong {
+      display: block;
+      color: #111;
+      font-size: 0.9rem;
+    }
+
+    .diagram-step span {
+      display: block;
+      color: #666;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .callout {
+      margin: 1.4rem 0;
+      padding-left: 1rem;
+      border-left: 2px solid #bbb;
+    }
+
+    .callout p:last-child { margin-bottom: 0; }
+
+    table {
+      width: 100%;
+      margin: 1.2rem 0;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 0.65rem 0.55rem;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { color: #111; font-weight: 600; }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    code {
+      padding: 0.08rem 0.2rem;
+      background: #f3f3f3;
+      font-size: 0.86em;
+    }
+
+    pre {
+      overflow-x: auto;
+      margin: 1rem 0;
+      padding: 0.9rem 1rem;
+      background: #f5f5f5;
+      color: #222;
+      line-height: 1.5;
+    }
+
+    pre code { padding: 0; background: none; }
+
+    section { margin: 3.2rem 0; scroll-margin-top: 1.5rem; }
+    .appendix { padding-top: 0.5rem; }
+
+    .references { padding-left: 1.2rem; }
+    .references li { margin-bottom: 0.5rem; }
+
+    footer {
+      margin-top: 4rem;
+      padding-top: 1rem;
+      border-top: 1px solid #ddd;
+      color: #666;
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 1100px) {
+      .page { width: min(100% - 2rem, 700px); }
+      .topline { margin-bottom: 2.2rem; }
+      .layout { display: grid; grid-template-columns: 1fr; gap: 1.8rem; }
+      .toc { position: static; width: auto; max-height: none; overflow: visible; }
+      .toc nav { padding-left: 0.1rem; }
+      .toc a { padding-top: 0.38rem; padding-bottom: 0.38rem; }
+      .article-header { margin-bottom: 2.5rem; }
+      .cards { grid-template-columns: 1fr; gap: 1rem; }
+      .diagram { grid-template-columns: 1fr; gap: 0.65rem; }
+      .diagram-step:not(:last-child)::after {
+        top: calc(100% - 0.15rem);
+        left: 0;
+        content: "↓";
+        transform: none;
+      }
+      th, td { padding: 0.55rem 0.3rem; }
+      table { font-size: 0.83rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="topline" aria-label="Project navigation">
+      <span>Project documentation</span>
+    </nav>
+
+    <div class="layout">
+      <aside class="toc">
+        <nav aria-label="Page sections">
+          <a href="#overview">Overview</a>
+          <a href="#design">Hardware</a>
+          <a href="#software">Software architecture</a>
+          <a href="#control">Control loop</a>
+          <a href="#bring-up">Setup and testing</a>
+          <a href="#tradeoffs">Design notes</a>
+          <a href="#appendix-network">Connectivity appendix</a>
+          <a href="#references">References</a>
+        </nav>
+      </aside>
+
+      <main class="article">
+        <header class="article-header">
+          <h1>Building a four-wheel-drive mecanum robot</h1>
+          <p class="meta">Raspberry Pi · Mecanum drive · C++ · Python + Flask</p>
+          <p class="lede">
+            A small Raspberry Pi robot, controlled from a phone or laptop browser.
+            This page collects the system design, the choices behind the software,
+            and the practical setup that got code from my computer onto the robot.
+          </p>
+          <figure>
+            <img class="hero-image" src="../assets/robot.png" alt="The four-wheel-drive mecanum robot">
+            <figcaption>The robot and its browser-based controller.</figcaption>
+          </figure>
+        </header>
+
+      <section id="overview">
+        <h2>A web controller on a small robot</h2>
+        <p>
+          The project is a four-wheel-drive mecanum robot with a Raspberry Pi
+          running the control stack. A browser page provides two touch-friendly
+          joysticks: one for forward/backward and lateral motion, and one for
+          rotation. The page also exposes a speed limit and, when the IMU is
+          available, field-centric driving and heading reset.
+        </p>
+        <p>
+          The aim was to keep the operator interface simple while separating
+          network-facing input from the timing-sensitive motor control. The Pi
+          hosts the page and API; a local Unix socket carries validated motion
+          commands to the C++ controller.
+        </p>
+        <figure>
+          <img class="hero-image" src="../assets/controller.png" alt="The robot's browser-based joystick controller">
+          <figcaption>The controller is designed for touch screens as well as a desktop browser.</figcaption>
+        </figure>
+      </section>
+
+      <section id="design">
+        <h2>Drive, wiring, and orientation</h2>
+        <p>
+          Four independently driven mecanum wheels combine forward motion,
+          sideways strafe, and rotation. The motor interface uses three GPIO
+          signals per wheel: forward, backward, and PWM enable. GPIO numbers
+          below use BCM numbering.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Wheel</th><th>Motor</th><th>Forward</th><th>Backward</th><th>Enable</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Front right</td><td>1</td><td>GPIO 27</td><td>GPIO 17</td><td>GPIO 18</td></tr>
+            <tr><td>Rear right</td><td>2</td><td>GPIO 6</td><td>GPIO 5</td><td>GPIO 12</td></tr>
+            <tr><td>Rear left</td><td>3</td><td>GPIO 26</td><td>GPIO 21</td><td>GPIO 19</td></tr>
+            <tr><td>Front left</td><td>4</td><td>GPIO 20</td><td>GPIO 16</td><td>GPIO 13</td></tr>
+          </tbody>
+        </table>
+        <p>
+          An MPU-6050 supplies the Z-axis gyro reading used to estimate heading.
+          It connects to the Pi over I²C; the default sensor address is
+          <code>0x68</code> when AD0 is low.
+        </p>
+        <table>
+          <thead>
+            <tr><th>MPU-6050</th><th>Pi connection</th><th>Physical pin</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>VCC</td><td>3.3 V</td><td>1</td></tr>
+            <tr><td>GND</td><td>Ground</td><td>6</td></tr>
+            <tr><td>SDA</td><td>GPIO 2 (SDA)</td><td>3</td></tr>
+            <tr><td>SCL</td><td>GPIO 3 (SCL)</td><td>5</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <p><strong>Power and wiring:</strong> connect the Pi and motor-controller grounds, but power motors from an appropriate external supply—not from Pi GPIO pins. Remove each L298N enable jumper when that enable input is driven by Pi PWM.</p>
+        </div>
+      </section>
+
+      <section id="software">
+        <h2>One interface, two control processes</h2>
+        <p>
+          The stack is split at a local process boundary. Flask handles browser
+          requests and input validation, while the C++ daemon owns GPIO, motor
+          mixing, IMU sampling, and its own motion watchdog.
+        </p>
+        <div class="diagram" role="img" aria-label="Browser sends commands to Flask, which sends local socket messages to the C++ controller and motors">
+          <div class="diagram-step"><strong>Browser</strong><span>Touch joysticks and status</span></div>
+          <div class="diagram-step"><strong>Flask API</strong><span>Validate JSON, serve the page</span></div>
+          <div class="diagram-step"><strong>Unix socket</strong><span>Local request/response protocol</span></div>
+          <div class="diagram-step"><strong>C++ controller</strong><span>GPIO, IMU, and motor outputs</span></div>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <h3>Python: web and requests</h3>
+            <p>
+              <code>app.py</code> serves the controller and exposes
+              <code>/api/drive</code>, <code>/api/stop</code>,
+              <code>/api/status</code>, and <code>/api/heading/reset</code>.
+              It checks that drive values are finite and inside their permitted
+              ranges before forwarding them.
+            </p>
+          </article>
+          <article class="card">
+            <h3>C++: hardware and control</h3>
+            <p>
+              <code>robot_controller</code> selects the real lgpio backend or
+              a mock backend, reads the IMU, mixes wheel speeds, and drives the
+              GPIO pins. Its versioned line protocol runs over a Unix-domain
+              socket rather than exposing hardware control on the network.
+            </p>
+          </article>
+        </div>
+        <p>
+          The socket defaults to <code>/tmp/4wd-mecanum.sock</code> for local
+          development. The systemd service files instead place it under
+          <code>/run/4wd-mecanum/control.sock</code>; both processes receive
+          the same path through <code>ROBOT_SOCKET</code> or the controller's
+          <code>--socket</code> option.
+        </p>
+      </section>
+
+      <section id="control">
+        <h2>From joystick position to wheel speed</h2>
+        <p>
+          The browser sends normalized strafe, forward, rotation, and maximum
+          speed values. The controller combines those three motion components
+          into one command for each wheel, then scales the four values together
+          if any would exceed the requested maximum.
+        </p>
+        <pre><code>front right = forward - strafe - rotation
+rear right  = forward + strafe - rotation
+rear left   = forward - strafe + rotation
+front left  = forward + strafe + rotation</code></pre>
+        <p>
+          In field-centric mode, the requested translation is rotated by the
+          estimated gyro heading before wheel mixing. That makes the controls
+          refer to the field rather than the robot's current facing direction.
+          The heading is obtained by integrating the gyro's Z-axis rate after a
+          stationary bias calibration, so it can drift over time.
+        </p>
+        <div class="callout">
+          <p><strong>Fail-safe behavior:</strong> the browser sends updates while a joystick is held. The C++ controller stops the motors when drive commands go quiet for 400 ms; the Flask layer also has a 400 ms watchdog. Releasing a joystick or leaving the page sends a stop request as well.</p>
+        </div>
+      </section>
+
+      <section id="bring-up">
+        <h2>Build, simulate, then run on the Pi</h2>
+        <p>
+          A mock hardware backend makes it possible to build and exercise the
+          software on a development computer before connecting GPIO hardware.
+          From the repository root:
+        </p>
+        <pre><code>cmake -S . -B build -DROBOT_ENABLE_LGPIO=OFF
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+python3 -m unittest discover -s tests -v</code></pre>
+        <p>To run the simulated controller and web app locally, start them in separate terminals:</p>
+        <pre><code>./build/robot_controller --mock
+python3 app.py</code></pre>
+        <p>
+          On Raspberry Pi OS, enable I²C, install the build tools, Flask,
+          <code>i2c-tools</code>, and lgpio, then build with
+          <code>ROBOT_ENABLE_LGPIO=ON</code>. Keep the robot still while the
+          controller calibrates the gyro. The root
+          <a href="../README.md">README</a> has the full package installation,
+          hardware wiring, and run instructions.
+        </p>
+      </section>
+
+      <section id="tradeoffs">
+        <h2>What this architecture makes easier—and what it doesn't</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Test without the chassis</h3>
+            <p>
+              Hardware is behind a C++ interface with mock and lgpio
+              implementations. Control math and the web/API path can be
+              developed without a Raspberry Pi or live motor outputs.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Keep the hardware local</h3>
+            <p>
+              The browser-facing service accepts bounded command values; only
+              the local controller process talks to GPIO. The socket boundary
+              also lets either process be restarted independently during
+              development.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Open-loop motion</h3>
+            <p>
+              There are no wheel encoders in the current controller. Motor
+              output follows commanded PWM, so wheel speed and distance are not
+              measured or corrected in feedback.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Heading is an estimate</h3>
+            <p>
+              Gyro integration gives useful short-term orientation, but bias
+              and accumulated drift mean field-centric direction is not an
+              absolute position reference.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="appendix-network" class="appendix">
+        <h2>From a phone hotspot to the Pi's own Wi-Fi</h2>
+        <p>
+          I first brought the Raspberry Pi online through my phone's hotspot.
+          That gave the Pi a network connection during initial setup and let
+          another device reach the controller while both were on the same
+          network.
+        </p>
+        <p>
+          Later, I changed the setup so the Pi provided its own Wi-Fi network.
+          Instead of depending on the phone hotspot, I could connect a phone or
+          laptop directly to the robot's network and open the web controller
+          from there. The change was about how the operator's device reached
+          the Pi; the browser-to-Flask-to-controller software path stayed the
+          same.
+        </p>
+        <h3>How code moved onto the robot</h3>
+        <p>
+          I used Git as the handoff between my main computer and the Pi: I made
+          and tested code changes on my computer, pushed them to the project's
+          remote repository, and then brought those changes onto the Pi from
+          that repository. This kept the robot's working copy connected to the
+          same version history instead of relying on manual file transfers.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Scope of this note:</strong> this records the workflow and
+            network transition, not a copy-paste access-point recipe. The
+            repository does not include the Pi's Wi-Fi credentials, access
+            point configuration, or the exact commands used for that setup.
+            Keep the robot network limited to trusted devices, and use the
+            README's <code>hostname -I</code> instruction to find the Pi's
+            current address when the devices share a network.
+          </p>
+        </div>
+      </section>
+
+      <section id="references">
+        <h2>References and inspiration</h2>
+        <ul class="references">
+          <li><a href="../README.md">This repository's README</a> — current wiring, build, setup, and testing instructions.</li>
+          <li><a href="https://github.com/ethangao907/TurretedDifferentialSwerve">Turreted Differential Swerve README</a> — an example of a practical hardware-project write-up covering cost, fabrication, electronics, assembly, and limitations.</li>
+          <li><a href="https://condu.it/thought/10k-hours">How we collected 10,000 hours of neuro-language data in our basement</a> — inspiration for presenting engineering decisions alongside operational lessons and constraints.</li>
+          <li><a href="https://leongmichael.github.io/">Michael Leong's personal website</a> and its <a href="https://github.com/leongmichael/leongmichael.github.io">source repository</a> — visual reference for the centered layout and readable typography.</li>
+          <li><a href="https://shuklabhay.github.io/gallery/infinipaint">Infinipaint article</a> — reference for the minimalist article layout and clickable section navigation.</li>
+        </ul>
+      </section>
+      </main>
+    </div>
+
+    <footer>
+      <p>Project documentation for <a href="https://github.com/leongmichael/4wd-mecanum">leongmichael/4wd-mecanum</a>. Hardware setup and network details can vary by Raspberry Pi OS release and local configuration.</p>
+    </footer>
+  </div>
+</body>
+</html>
