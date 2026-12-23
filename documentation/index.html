@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Design notes and documentation for a Raspberry Pi controlled 4WD mecanum robot.">
-  <title>4WD Mecanum Robot · Project Notes</title>
+  <title>4WD Mecanum Robot</title>
   <style>
     :root {
       font-family: Arial, Helvetica, sans-serif;
@@ -131,8 +131,9 @@
 
     .hero-image {
       display: block;
-      width: 100%;
+      width: 70%;
       height: auto;
+      margin: 0 auto;
     }
 
     figure { margin: 1.5rem 0 0; }
@@ -141,6 +142,7 @@
       margin-top: 0.45rem;
       color: #666;
       font-size: 0.8rem;
+      text-align: center;
     }
 
     .cards {
@@ -237,9 +239,6 @@
     section { margin: 3.2rem 0; scroll-margin-top: 1.5rem; }
     .appendix { padding-top: 0.5rem; }
 
-    .references { padding-left: 1.2rem; }
-    .references li { margin-bottom: 0.5rem; }
-
     footer {
       margin-top: 4rem;
       padding-top: 1rem;
@@ -284,14 +283,13 @@
           <a href="#control">Control loop</a>
           <a href="#bring-up">Setup and testing</a>
           <a href="#tradeoffs">Design notes</a>
-          <a href="#appendix-network">Connectivity appendix</a>
-          <a href="#references">References</a>
+          <a href="#appendix-network">Appendix: Connectivity Setup</a>
         </nav>
       </aside>
 
       <main class="article">
         <header class="article-header">
-          <h1>Building a four-wheel-drive mecanum robot</h1>
+          <h1>4WD Mecanum Robot</h1>
           <p class="meta">Raspberry Pi · Mecanum drive · C++ · Python + Flask</p>
           <p class="lede">
             A small Raspberry Pi robot, controlled from a phone or laptop browser.
@@ -425,11 +423,39 @@ rear right  = forward + strafe - rotation
 rear left   = forward - strafe + rotation
 front left  = forward + strafe + rotation</code></pre>
         <p>
-          In field-centric mode, the requested translation is rotated by the
-          estimated gyro heading before wheel mixing. That makes the controls
-          refer to the field rather than the robot's current facing direction.
-          The heading is obtained by integrating the gyro's Z-axis rate after a
-          stationary bias calibration, so it can drift over time.
+          Without field-centric control, the joystick vector is interpreted in
+          the robot's body frame: "forward" always means toward the robot's
+          nose. If the robot turns while the joystick stays pointed in the same
+          direction, that command therefore points somewhere new in the room.
+          Field-centric control instead treats the joystick vector as a desired
+          direction in a fixed field frame.
+        </p>
+        <p>
+          The controller needs to convert that field-frame vector into the
+          robot's body frame before calculating wheel speeds. If the robot has
+          yawed by an angle θ, it applies the inverse planar rotation, −θ, to
+          the requested translation. This is a change of coordinates: the
+          physical direction requested by the operator stays fixed, while its
+          forward/strafe components relative to the robot change as the robot
+          turns.
+        </p>
+        <pre><code>body strafe  = field strafe × cos(θ) + field forward × sin(θ)
+body forward = -field strafe × sin(θ) + field forward × cos(θ)</code></pre>
+        <p>
+          For example, when the robot has turned about 90° but the operator
+          still asks for field-forward, the transformed command becomes mostly
+          a sideways drive in the robot's frame. The mecanum wheel mixer then
+          combines that body-relative translation with rotation and distributes
+          it across the four wheels. This rotation preserves the requested
+          vector's direction relative to the field; it does not by itself
+          correct wheel slip or position.
+        </p>
+        <p>
+          Heading comes from integrating the MPU-6050's Z-axis angular rate
+          after stationary bias calibration. Gyro integration estimates
+          relative yaw but accumulates drift, so resetting heading establishes a
+          new reference rather than finding true north or a surveyed field
+          orientation.
         </p>
         <div class="callout">
           <p><strong>Fail-safe behavior:</strong> the browser sends updates while a joystick is held. The C++ controller stops the motors when drive commands go quiet for 400 ms; the Flask layer also has a 400 ms watchdog. Releasing a joystick or leaving the page sends a stop request as well.</p>
@@ -455,8 +481,9 @@ python3 app.py</code></pre>
           On Raspberry Pi OS, enable I²C, install the build tools, Flask,
           <code>i2c-tools</code>, and lgpio, then build with
           <code>ROBOT_ENABLE_LGPIO=ON</code>. Keep the robot still while the
-          controller calibrates the gyro. The root
-          <a href="../README.md">README</a> has the full package installation,
+          controller calibrates the gyro. The
+          <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md">project README</a>
+          has the full package installation,
           hardware wiring, and run instructions.
         </p>
       </section>
@@ -502,7 +529,7 @@ python3 app.py</code></pre>
       </section>
 
       <section id="appendix-network" class="appendix">
-        <h2>Connectivity appendix</h2>
+        <h2>Appendix: Connectivity Setup</h2>
         <h3>From a phone hotspot to the Pi's own Wi-Fi</h3>
         <p>
           I first brought the Raspberry Pi online through my phone's hotspot.
@@ -533,22 +560,11 @@ python3 app.py</code></pre>
             repository does not include the Pi's Wi-Fi credentials, access
             point configuration, or the exact commands used for that setup.
             Keep the robot network limited to trusted devices, and use the
-            README's <code>hostname -I</code> instruction to find the Pi's
-            current address when the devices share a network.
+            <a href="https://github.com/leongmichael/4wd-mecanum/blob/main/README.md"><code>hostname -I</code></a>
+            instruction in the README to find the Pi's current address when
+            the devices share a network.
           </p>
         </div>
-      </section>
-
-      <section id="references">
-        <h2>References</h2>
-        <h3>Further reading and inspiration</h3>
-        <ul class="references">
-          <li><a href="../README.md">This repository's README</a> — current wiring, build, setup, and testing instructions.</li>
-          <li><a href="https://github.com/ethangao907/TurretedDifferentialSwerve">Turreted Differential Swerve README</a> — an example of a practical hardware-project write-up covering cost, fabrication, electronics, assembly, and limitations.</li>
-          <li><a href="https://condu.it/thought/10k-hours">How we collected 10,000 hours of neuro-language data in our basement</a> — inspiration for presenting engineering decisions alongside operational lessons and constraints.</li>
-          <li><a href="https://leongmichael.github.io/">Michael Leong's personal website</a> and its <a href="https://github.com/leongmichael/leongmichael.github.io">source repository</a> — visual reference for the centered layout and readable typography.</li>
-          <li><a href="https://shuklabhay.github.io/gallery/infinipaint">Infinipaint article</a> — reference for the minimalist article layout and clickable section navigation.</li>
-        </ul>
       </section>
       </main>
     </div>
